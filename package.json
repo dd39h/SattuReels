@@ -1,0 +1,16 @@
+{
+  "name": "sattureels",
+  "version": "2.2.0",
+  "description": "SattuReels v2.2 - Clean Reels Viewer & Direct MP4 Downloader. Developed by Deep Das.",
+  "author": "Deep Das",
+  "scripts": {
+    "sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

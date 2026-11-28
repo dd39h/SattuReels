@@ -1,0 +1,96 @@
+name: Build SattuReels APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add & Sync Capacitor Android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Generate Anime Girl Launcher Icon
+        run: |
+          sudo apt-get update && sudo apt-get install -y librsvg2-bin
+          for size_dir in "48:mdpi" "72:hdpi" "96:xhdpi" "144:xxhdpi" "192:xxxhdpi"; do
+            size="${size_dir%%:*}"
+            dpi="${size_dir##*:}"
+            dir="android/app/src/main/res/mipmap-${dpi}"
+            mkdir -p "$dir"
+            rsvg-convert -w "$size" -h "$size" www/assets/logo.svg -o "$dir/ic_launcher.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Configure Android Permissions & Cleartext Traffic
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "WRITE_EXTERNAL_STORAGE" "$MANIFEST"; then
+            sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" \/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>/' "$MANIFEST"
+          fi
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
+
+      - name: Enable ARMv7 & Universal APK Splits
+        run: |
+          GRADLE="android/app/build.gradle"
+          if ! grep -q "abi {" "$GRADLE"; then
+            sed -i '/buildTypes {/i \    splits {
+        abi {
+            enable true
+            reset()
+            include "armeabi-v7a", "arm64-v8a"
+            universalApk true
+        }
+    }
+' "$GRADLE"
+          fi
+
+      - name: Build Debug APKs
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare APK Artifacts
+        run: |
+          mkdir -p release-apks
+          cp android/app/build/outputs/apk/debug/*universal*.apk release-apks/SattuReels-v2.2-universal.apk || true
+          cp android/app/build/outputs/apk/debug/*armeabi-v7a*.apk release-apks/SattuReels-v2.2-armv7.apk || true
+          cp android/app/build/outputs/apk/debug/*arm64-v8a*.apk release-apks/SattuReels-v2.2-arm64.apk || true
+          ls -lh release-apks/
+
+      - name: Upload SattuReels APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: sattureels-apks
+          path: release-apks/*.apk

@@ -1,0 +1,12 @@
+{
+  "appId": "com.deepdas.sattureels",
+  "appName": "SattuReels",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
