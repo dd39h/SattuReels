@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Add & Sync Capacitor Android
+      - name: Add and Sync Capacitor Android
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
@@ -50,30 +50,8 @@ jobs:
             cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
           done
 
-      - name: Configure Android Permissions & Cleartext Traffic
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "WRITE_EXTERNAL_STORAGE" "$MANIFEST"; then
-            sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" \/>
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>/' "$MANIFEST"
-          fi
-          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
-
-      - name: Enable ARMv7 & Universal APK Splits
-        run: |
-          GRADLE="android/app/build.gradle"
-          if ! grep -q "abi {" "$GRADLE"; then
-            sed -i '/buildTypes {/i \    splits {
-        abi {
-            enable true
-            reset()
-            include "armeabi-v7a", "arm64-v8a"
-            universalApk true
-        }
-    }
-' "$GRADLE"
-          fi
+      - name: Configure Android Permissions and ABI Splits
+        run: python3 scripts/configure-android.py
 
       - name: Build Debug APKs
         run: |
