@@ -1,7 +1,7 @@
 {
   "name": "sattureels",
-  "version": "3.0.0",
-  "description": "SattuReels v3.0 - Live RapidAPI Instagram Reels Viewer & Direct MP4 Downloader. Developed by Deep Das.",
+  "version": "4.0.0",
+  "description": "SattuReels v4.0 - Live Apify Instagram Reel Scraper & Direct MP4 Downloader. Developed by Deep Das.",
   "author": "Deep Das",
   "scripts": {
     "sync": "npx cap sync android"

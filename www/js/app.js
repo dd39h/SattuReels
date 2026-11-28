@@ -1,20 +1,20 @@
-// SattuReels v3.0 - Developed by Deep Das
-// 100% Live RapidAPI Instagram Scraper Integration (No Demo Videos)
+// SattuReels v4.0 - Developed by Deep Das
+// 100% Live Apify Instagram Reel Scraper Integration
 
 const DEFAULT_CONFIG = {
-  host: "instagram-scraper-api14.p.rapidapi.com",
-  apiKey: "366d992daamshdc0d7907fb508bap14c6dbjsnca96952cce55",
-  endpoint: "",
+  actor: "zaver.api~instagram-reel-scraper",
+  token: """",
+  limit: 12,
   mode: "dark"
 };
 
 const STATE = {
   reels: [],
-  currentQuery: "instagram",
+  currentQuery: "nasa",
   muted: true,
   likedIds: new Set(JSON.parse(localStorage.getItem("sattureels_likes") || "[]")),
   downloads: JSON.parse(localStorage.getItem("sattureels_downloads") || "[]"),
-  config: JSON.parse(localStorage.getItem("sattureels_config_v30") || JSON.stringify(DEFAULT_CONFIG))
+  config: JSON.parse(localStorage.getItem("sattureels_config_v40") || JSON.stringify(DEFAULT_CONFIG))
 };
 
 let observer = null;
@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
   bindSettings();
   bindModal();
 
-  loadLiveReels(STATE.currentQuery);
+  loadApifyReels(STATE.currentQuery);
   renderDownloads();
 
   setTimeout(() => {
@@ -51,7 +51,7 @@ function applyMode(mode) {
 
 function toggleMode() {
   STATE.config.mode = STATE.config.mode === "light" ? "dark" : "light";
-  localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config));
+  localStorage.setItem("sattureels_config_v40", JSON.stringify(STATE.config));
   applyMode(STATE.config.mode);
   showToast(STATE.config.mode === "light" ? "White Mode" : "Dark Mode");
 }
@@ -75,7 +75,7 @@ function switchView(viewId) {
 function bindTopBar() {
   document.getElementById("btn-theme-toggle").addEventListener("click", toggleMode);
   document.getElementById("btn-theme-toggle-2").addEventListener("click", toggleMode);
-  document.getElementById("btn-refresh-feed").addEventListener("click", () => loadLiveReels(STATE.currentQuery));
+  document.getElementById("btn-refresh-feed").addEventListener("click", () => loadApifyReels(STATE.currentQuery));
   document.getElementById("btn-mute-global").addEventListener("click", () => {
     STATE.muted = !STATE.muted;
     document.getElementById("icon-sound-on").style.display = STATE.muted ? "none" : "block";
@@ -85,141 +85,111 @@ function bindTopBar() {
   });
 }
 
-// --- Smart RapidAPI Fetcher (Auto-detects common Instagram Scraper endpoints) ---
-async function loadLiveReels(query = "instagram", isTest = false) {
-  const cleanQ = (query || "instagram").replace(/^[@#]/, "").trim();
+// --- Apify Live Reels Fetcher ---
+async function loadApifyReels(query = "nasa", isTest = false) {
+  const cleanQ = (query || "nasa").replace(/^[@#]/, "").trim();
   STATE.currentQuery = cleanQ;
 
   const container = document.getElementById("reels-container");
   const badge = document.getElementById("mode-badge");
   const logBox = document.getElementById("api-status-log");
 
-  container.innerHTML = `<div class="loading-screen"><div class="spinner"></div><p>Loading live Reels for <strong>@${escapeHtml(cleanQ)}</strong>...</p></div>`;
-  badge.textContent = "Loading...";
+  container.innerHTML = `
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <p>Fetching live Reels for <strong>${escapeHtml(cleanQ)}</strong>...</p>
+      <p style="font-size:12px; color:#888;">Apify scraper runs live (10–25 sec). Please wait.</p>
+    </div>`;
+  badge.textContent = "Scraping...";
 
-  const host = (STATE.config.host || DEFAULT_CONFIG.host).trim();
-  const key = (STATE.config.apiKey || DEFAULT_CONFIG.apiKey).trim();
-  const customPath = (STATE.config.endpoint || "").trim();
+  const actor = (STATE.config.actor || DEFAULT_CONFIG.actor).trim().replace("/", "~");
+  const token = (STATE.config.token || DEFAULT_CONFIG.token).trim();
+  const limit = Math.max(3, Math.min(50, Number(STATE.config.limit) || 12));
 
-  const candidatePaths = customPath
-    ? [customPath.replace("{q}", encodeURIComponent(cleanQ))]
-    : [
-        `/v1/reels?username_or_id_or_url=${encodeURIComponent(cleanQ)}`,
-        `/reels?username=${encodeURIComponent(cleanQ)}`,
-        `/user/reels?username=${encodeURIComponent(cleanQ)}`,
-        `/v1/posts?username_or_id_or_url=${encodeURIComponent(cleanQ)}`,
-        `/hashtag/reels?hashtag=${encodeURIComponent(cleanQ)}`
-      ];
+  const endpoint = `https://api.apify.com/v2/acts/${encodeURIComponent(actor)}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
 
-  let lastError = "No response";
-  let parsedReels = [];
-  let workingEndpoint = "";
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        directUrls: [cleanQ],
+        resultsLimit: limit,
+        onlyPostsNewerThan: ""
+      })
+    });
 
-  for (const path of candidatePaths) {
-    const url = path.startsWith("http") ? path : `https://${host}${path}`;
-    try {
-      const res = await fetch(url, {
-        method: "GET",
-        headers: {
-          "x-rapidapi-host": host,
-          "x-rapidapi-key": key,
-          "Accept": "application/json"
-        }
-      });
-
-      const rawText = await res.text();
-      if (isTest && logBox) {
-        logBox.classList.remove("hidden");
-        logBox.textContent = `GET ${path}
-HTTP ${res.status}
-${rawText.slice(0, 300)}`;
-      }
-
-      if (!res.ok) {
-        lastError = `HTTP ${res.status} on ${path}: ${rawText.slice(0, 120)}`;
-        continue;
-      }
-
-      const json = JSON.parse(rawText);
-      const extracted = extractReelsFromAnyJson(json, cleanQ);
-      if (extracted.length > 0) {
-        parsedReels = extracted;
-        workingEndpoint = path;
-        break;
-      } else {
-        lastError = `HTTP 200 on ${path}, but 0 MP4 videos found.`;
-      }
-    } catch (err) {
-      lastError = `${path}: ${err.message}`;
-    }
-  }
-
-  if (parsedReels.length > 0) {
-    STATE.reels = parsedReels;
-    badge.textContent = "Live Reels";
-    renderReels(STATE.reels);
-    renderExploreGrid(STATE.reels);
-    showToast(`Loaded ${parsedReels.length} Live Reels!`);
+    const rawText = await res.text();
     if (isTest && logBox) {
       logBox.classList.remove("hidden");
-      logBox.textContent = `SUCCESS! Endpoint: ${workingEndpoint}
-Loaded ${parsedReels.length} live Reels.`;
+      logBox.textContent = `HTTP ${res.status}
+${rawText.slice(0, 350)}`;
     }
-  } else {
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 140)}`);
+    }
+
+    const data = JSON.parse(rawText);
+    const parsed = extractReelsFromApify(data, cleanQ);
+
+    if (!parsed.length) {
+      throw new Error("Apify returned 0 playable MP4 Reels for this query.");
+    }
+
+    STATE.reels = parsed;
+    badge.textContent = "Apify Live";
+    renderReels(STATE.reels);
+    renderExploreGrid(STATE.reels);
+    showToast(`Loaded ${parsed.length} Live Reels!`);
+  } catch (err) {
     badge.textContent = "API Error";
     container.innerHTML = `
       <div class="loading-screen">
         <p style="font-weight:700; color:#fff;">Could not load live Reels</p>
-        <p style="font-size:12.5px; color:#aaa;">${escapeHtml(lastError)}</p>
-        <button class="btn-primary-sm" onclick="switchView('view-settings')">Check RapidAPI Settings</button>
+        <p style="font-size:12.5px; color:#aaa;">${escapeHtml(err.message)}</p>
+        <button class="btn-primary-sm" onclick="loadApifyReels('${escapeHtml(cleanQ)}')">Retry</button>
       </div>`;
     showGuidanceModal(
-      "RapidAPI Endpoint Check",
-      lastError,
-      "Agar aapka RapidAPI key subscribe hai, toh RapidAPI dashboard se exact Reels endpoint path copy karke Settings -> Reels Endpoint Path mein paste kar dein.",
+      "Apify Fetch Notice",
+      err.message,
+      "Tip: Public Instagram username (jaise nasa, instagram, virat.kohli) try karein ya Settings mein Apify Token & Credits check karein.",
       true
     );
   }
 }
 
-// Recursively extracts playable Instagram Reel video objects from any RapidAPI JSON shape
-function extractReelsFromAnyJson(data, fallbackCreator) {
+// Extracts playable video URLs from Apify Instagram Reel Scraper dataset items
+function extractReelsFromApify(data, fallbackCreator) {
   const results = [];
-  const seenUrls = new Set();
+  const seen = new Set();
+  const items = Array.isArray(data) ? data : (data?.items || data?.data || []);
 
-  function walk(node) {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-
+  items.forEach((item, idx) => {
     const videoUrl =
-      node.video_url ||
-      node.videoUrl ||
-      node.video_versions?.[0]?.url ||
-      node.media?.video_url ||
-      node.media?.video_versions?.[0]?.url;
+      item.videoUrl ||
+      item.video_url ||
+      item.videoPlayUrl ||
+      item.mediaUrl ||
+      item.video_versions?.[0]?.url ||
+      item.downloadUrl;
 
-    if (typeof videoUrl === "string" && videoUrl.startsWith("http") && !seenUrls.has(videoUrl)) {
-      seenUrls.add(videoUrl);
+    if (typeof videoUrl === "string" && videoUrl.startsWith("http") && !seen.has(videoUrl)) {
+      seen.add(videoUrl);
       results.push({
-        id: String(node.id || node.pk || node.code || `ig-${results.length}`),
-        creator: node.user?.username || node.owner?.username || node.media?.user?.username || fallbackCreator,
-        caption: node.caption?.text || (typeof node.caption === "string" ? node.caption : "") || node.media?.caption?.text || "Instagram Reel",
-        audio: node.clips_metadata?.music_info?.music_asset_info?.title || node.music?.title || "Original Audio",
-        likes: Number(node.like_count || node.media?.like_count || node.likes || 0),
+        id: String(item.id || item.shortCode || item.pk || `apify-${idx}`),
+        creator: item.ownerUsername || item.username || item.user?.username || fallbackCreator,
+        caption: item.caption || item.title || item.text || "Instagram Reel",
+        audio: item.musicInfo?.song_name || item.audioName || "Original Audio",
+        likes: Number(item.likesCount || item.like_count || item.likes || 0),
         videoUrl
       });
-      return;
     }
+  });
 
-    Object.values(node).forEach(val => {
-      if (val && typeof val === "object") walk(val);
-    });
-  }
-
-  walk(data);
   return results;
 }
 
@@ -390,12 +360,12 @@ function bindSearch() {
   const input = document.getElementById("search-input");
   document.getElementById("btn-search-go").addEventListener("click", () => {
     const q = input.value.trim();
-    if (q) { switchView("view-reels"); loadLiveReels(q); }
+    if (q) { switchView("view-reels"); loadApifyReels(q); }
   });
   input.addEventListener("keydown", e => {
     if (e.key === "Enter" && input.value.trim()) {
       switchView("view-reels");
-      loadLiveReels(input.value.trim());
+      loadApifyReels(input.value.trim());
     }
   });
   document.querySelectorAll("#trending-chips .chip").forEach(chip => {
@@ -404,7 +374,7 @@ function bindSearch() {
       chip.classList.add("active");
       input.value = chip.dataset.q;
       switchView("view-reels");
-      loadLiveReels(chip.dataset.q);
+      loadApifyReels(chip.dataset.q);
     });
   });
 }
@@ -450,29 +420,29 @@ function renderDownloads() {
 }
 
 function hydrateSettingsForm() {
-  document.getElementById("api-host").value = STATE.config.host || DEFAULT_CONFIG.host;
-  document.getElementById("api-key").value = STATE.config.apiKey || DEFAULT_CONFIG.apiKey;
-  document.getElementById("api-endpoint").value = STATE.config.endpoint || "";
+  document.getElementById("api-actor").value = STATE.config.actor || DEFAULT_CONFIG.actor;
+  document.getElementById("api-token").value = STATE.config.token || DEFAULT_CONFIG.token;
+  document.getElementById("api-limit").value = STATE.config.limit || DEFAULT_CONFIG.limit;
 }
 
 function bindSettings() {
-  document.getElementById("btn-set-dark").addEventListener("click", () => { STATE.config.mode = "dark"; localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config)); applyMode("dark"); });
-  document.getElementById("btn-set-light").addEventListener("click", () => { STATE.config.mode = "light"; localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config)); applyMode("light"); });
+  document.getElementById("btn-set-dark").addEventListener("click", () => { STATE.config.mode = "dark"; localStorage.setItem("sattureels_config_v40", JSON.stringify(STATE.config)); applyMode("dark"); });
+  document.getElementById("btn-set-light").addEventListener("click", () => { STATE.config.mode = "light"; localStorage.setItem("sattureels_config_v40", JSON.stringify(STATE.config)); applyMode("light"); });
   document.getElementById("btn-save-api").addEventListener("click", () => {
-    STATE.config.host = document.getElementById("api-host").value.trim();
-    STATE.config.apiKey = document.getElementById("api-key").value.trim();
-    STATE.config.endpoint = document.getElementById("api-endpoint").value.trim();
-    localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config));
+    STATE.config.actor = document.getElementById("api-actor").value.trim();
+    STATE.config.token = document.getElementById("api-token").value.trim();
+    STATE.config.limit = Number(document.getElementById("api-limit").value) || 12;
+    localStorage.setItem("sattureels_config_v40", JSON.stringify(STATE.config));
     showToast("Saved! Fetching live Reels...");
     switchView("view-reels");
-    loadLiveReels(STATE.currentQuery);
+    loadApifyReels(STATE.currentQuery);
   });
   document.getElementById("btn-test-api").addEventListener("click", () => {
-    STATE.config.host = document.getElementById("api-host").value.trim();
-    STATE.config.apiKey = document.getElementById("api-key").value.trim();
-    STATE.config.endpoint = document.getElementById("api-endpoint").value.trim();
-    localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config));
-    loadLiveReels(STATE.currentQuery, true);
+    STATE.config.actor = document.getElementById("api-actor").value.trim();
+    STATE.config.token = document.getElementById("api-token").value.trim();
+    STATE.config.limit = Number(document.getElementById("api-limit").value) || 12;
+    localStorage.setItem("sattureels_config_v40", JSON.stringify(STATE.config));
+    loadApifyReels(STATE.currentQuery, true);
   });
 }
 

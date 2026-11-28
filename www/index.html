@@ -14,7 +14,7 @@
     <div class="splash-logo">
       <img src="assets/logo.svg" alt="SattuReels Logo" class="splash-anime-logo" />
       <h1>SattuReels</h1>
-      <p class="splash-sub">Live Instagram Reels &bull; MP4 Save</p>
+      <p class="splash-sub">Apify Live Reels &bull; MP4 Save</p>
     </div>
     <div class="splash-credit">
       <span>Developed by</span>
@@ -32,7 +32,7 @@
           <div class="brand-title">SattuReels</div>
         </div>
         <div class="top-actions">
-          <span id="mode-badge" class="mode-badge">Live API</span>
+          <span id="mode-badge" class="mode-badge">Apify Live</span>
           <button id="btn-refresh-feed" class="icon-btn" title="Refresh Reels" aria-label="Refresh">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="23 4 23 10 17 10"></polyline>
@@ -72,7 +72,8 @@
       <div id="reels-container" class="reels-container">
         <div class="loading-screen">
           <div class="spinner"></div>
-          <p>Fetching live Instagram Reels...</p>
+          <p>Running Apify Scraper for live Reels...</p>
+          <p style="font-size:12px; color:#888;">First load takes 10–25 seconds while Apify fetches fresh Instagram Reels.</p>
         </div>
       </div>
     </section>
@@ -82,7 +83,7 @@
       <div class="page-header row-between">
         <div>
           <h2>Explore &amp; Search</h2>
-          <p class="page-subtitle">Search live Instagram Reels by username or hashtag</p>
+          <p class="page-subtitle">Enter Instagram username or profile/reel URL</p>
         </div>
         <button id="btn-theme-toggle-2" class="btn-outline-sm">White Mode</button>
       </div>
@@ -93,16 +94,16 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="search-input" placeholder="Enter @username or #hashtag (e.g. instagram)..." autocomplete="off" />
-          <button id="btn-search-go" class="btn-primary-sm">Search</button>
+          <input type="text" id="search-input" placeholder="e.g. nasa, instagram, or https://instagram.com/..." autocomplete="off" />
+          <button id="btn-search-go" class="btn-primary-sm">Fetch</button>
         </div>
 
         <div class="chips-row" id="trending-chips">
-          <button class="chip active" data-q="instagram">@instagram</button>
+          <button class="chip active" data-q="nasa">@nasa</button>
+          <button class="chip" data-q="instagram">@instagram</button>
           <button class="chip" data-q="virat.kohli">@virat.kohli</button>
           <button class="chip" data-q="cristiano">@cristiano</button>
           <button class="chip" data-q="natgeo">@natgeo</button>
-          <button class="chip" data-q="mrbeast">@mrbeast</button>
         </div>
       </div>
 
@@ -124,8 +125,8 @@
     <!-- VIEW 4: SETTINGS -->
     <section id="view-settings" class="view">
       <div class="page-header">
-        <h2>Settings &amp; RapidAPI</h2>
-        <p class="page-subtitle">Black &amp; White Mode &bull; Live Instagram Scraper API</p>
+        <h2>Settings &amp; Apify API</h2>
+        <p class="page-subtitle">Black &amp; White Mode &bull; Apify Instagram Reel Scraper</p>
       </div>
 
       <div class="settings-scroll">
@@ -138,18 +139,18 @@
         </div>
 
         <div class="settings-card">
-          <h3>RapidAPI Configuration</h3>
-          <label class="field-label" for="api-host">x-rapidapi-host</label>
-          <input type="text" id="api-host" class="input-field" />
+          <h3>Apify Actor Configuration</h3>
+          <label class="field-label" for="api-actor">Apify Actor ID</label>
+          <input type="text" id="api-actor" class="input-field" />
 
-          <label class="field-label" for="api-key">x-rapidapi-key</label>
-          <input type="password" id="api-key" class="input-field" />
+          <label class="field-label" for="api-token">Apify API Token</label>
+          <input type="password" id="api-token" class="input-field" />
 
-          <label class="field-label" for="api-endpoint">Reels Endpoint Path (Auto-detects if blank)</label>
-          <input type="text" id="api-endpoint" class="input-field" placeholder="/v1/reels?username_or_id_or_url={q}" />
+          <label class="field-label" for="api-limit">Reels Limit per Fetch</label>
+          <input type="number" id="api-limit" class="input-field" min="3" max="50" />
 
           <div class="btn-row">
-            <button id="btn-save-api" class="btn-primary">Save &amp; Reload</button>
+            <button id="btn-save-api" class="btn-primary">Save &amp; Fetch</button>
             <button id="btn-test-api" class="btn-outline">Test API</button>
           </div>
           <div id="api-status-log" class="api-log hidden"></div>
@@ -158,9 +159,9 @@
         <div class="settings-card developer-card">
           <img src="assets/logo.svg" alt="SattuReels" class="credit-logo" />
           <div class="dev-badge">APP CREDITS</div>
-          <h3>SattuReels v3.0</h3>
+          <h3>SattuReels v4.0</h3>
           <p class="dev-name">Developed by <strong>Deep Das</strong></p>
-          <p class="hint-text">Live RapidAPI Reels &bull; Direct MP4 Save &bull; Black &amp; White UI</p>
+          <p class="hint-text">Apify Live Reels &bull; Direct MP4 Save &bull; Black &amp; White UI</p>
         </div>
       </div>
     </section>
