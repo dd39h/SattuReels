@@ -14,7 +14,7 @@
     <div class="splash-logo">
       <img src="assets/logo.svg" alt="SattuReels Logo" class="splash-anime-logo" />
       <h1>SattuReels</h1>
-      <p class="splash-sub">Watch Reels &bull; Direct MP4 Save</p>
+      <p class="splash-sub">Live Instagram Reels &bull; MP4 Save</p>
     </div>
     <div class="splash-credit">
       <span>Developed by</span>
@@ -32,9 +32,15 @@
           <div class="brand-title">SattuReels</div>
         </div>
         <div class="top-actions">
-          <span id="mode-badge" class="mode-badge">PostProxy</span>
+          <span id="mode-badge" class="mode-badge">Live API</span>
+          <button id="btn-refresh-feed" class="icon-btn" title="Refresh Reels" aria-label="Refresh">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
           <button id="btn-theme-toggle" class="icon-btn" title="Switch Dark/White Mode" aria-label="Theme">
-            <svg id="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <svg id="icon-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="5"></circle>
               <line x1="12" y1="1" x2="12" y2="3"></line>
               <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -45,16 +51,16 @@
               <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
               <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
             </svg>
-            <svg id="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+            <svg id="icon-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
           <button id="btn-mute-global" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
-            <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
             </svg>
-            <svg id="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <svg id="icon-sound-off" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <line x1="23" y1="9" x2="17" y2="15"></line>
               <line x1="17" y1="9" x2="23" y2="15"></line>
@@ -63,7 +69,12 @@
         </div>
       </header>
 
-      <div id="reels-container" class="reels-container"></div>
+      <div id="reels-container" class="reels-container">
+        <div class="loading-screen">
+          <div class="spinner"></div>
+          <p>Fetching live Instagram Reels...</p>
+        </div>
+      </div>
     </section>
 
     <!-- VIEW 2: SEARCH -->
@@ -71,7 +82,7 @@
       <div class="page-header row-between">
         <div>
           <h2>Explore &amp; Search</h2>
-          <p class="page-subtitle">Search Reels by hashtag or creator</p>
+          <p class="page-subtitle">Search live Instagram Reels by username or hashtag</p>
         </div>
         <button id="btn-theme-toggle-2" class="btn-outline-sm">White Mode</button>
       </div>
@@ -82,16 +93,16 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="search-input" placeholder="Search reels, #hashtags, or @creator..." autocomplete="off" />
+          <input type="text" id="search-input" placeholder="Enter @username or #hashtag (e.g. instagram)..." autocomplete="off" />
           <button id="btn-search-go" class="btn-primary-sm">Search</button>
         </div>
 
         <div class="chips-row" id="trending-chips">
-          <button class="chip active" data-q="trending">#trending</button>
-          <button class="chip" data-q="nature">#nature</button>
-          <button class="chip" data-q="travel">#travel</button>
-          <button class="chip" data-q="cars">#cars</button>
-          <button class="chip" data-q="tech">#tech</button>
+          <button class="chip active" data-q="instagram">@instagram</button>
+          <button class="chip" data-q="virat.kohli">@virat.kohli</button>
+          <button class="chip" data-q="cristiano">@cristiano</button>
+          <button class="chip" data-q="natgeo">@natgeo</button>
+          <button class="chip" data-q="mrbeast">@mrbeast</button>
         </div>
       </div>
 
@@ -113,12 +124,11 @@
     <!-- VIEW 4: SETTINGS -->
     <section id="view-settings" class="view">
       <div class="page-header">
-        <h2>Settings</h2>
-        <p class="page-subtitle">Black &amp; White Mode &amp; Feed API</p>
+        <h2>Settings &amp; RapidAPI</h2>
+        <p class="page-subtitle">Black &amp; White Mode &bull; Live Instagram Scraper API</p>
       </div>
 
       <div class="settings-scroll">
-        <!-- Black & White Mode -->
         <div class="settings-card">
           <h3>Appearance (Black &amp; White Mode)</h3>
           <div class="mode-switch-row">
@@ -127,28 +137,30 @@
           </div>
         </div>
 
-        <!-- API Config -->
         <div class="settings-card">
-          <h3>Reels Feed API</h3>
-          <label class="field-label" for="api-base-url">API Endpoint URL</label>
-          <input type="url" id="api-base-url" class="input-field" />
+          <h3>RapidAPI Configuration</h3>
+          <label class="field-label" for="api-host">x-rapidapi-host</label>
+          <input type="text" id="api-host" class="input-field" />
 
-          <label class="field-label" for="api-key">Bearer API Key</label>
+          <label class="field-label" for="api-key">x-rapidapi-key</label>
           <input type="password" id="api-key" class="input-field" />
 
+          <label class="field-label" for="api-endpoint">Reels Endpoint Path (Auto-detects if blank)</label>
+          <input type="text" id="api-endpoint" class="input-field" placeholder="/v1/reels?username_or_id_or_url={q}" />
+
           <div class="btn-row">
-            <button id="btn-save-api" class="btn-primary">Save Settings</button>
-            <button id="btn-fetch-posts" class="btn-outline">Sync Feed</button>
+            <button id="btn-save-api" class="btn-primary">Save &amp; Reload</button>
+            <button id="btn-test-api" class="btn-outline">Test API</button>
           </div>
+          <div id="api-status-log" class="api-log hidden"></div>
         </div>
 
-        <!-- Credits -->
         <div class="settings-card developer-card">
           <img src="assets/logo.svg" alt="SattuReels" class="credit-logo" />
           <div class="dev-badge">APP CREDITS</div>
-          <h3>SattuReels v2.2</h3>
+          <h3>SattuReels v3.0</h3>
           <p class="dev-name">Developed by <strong>Deep Das</strong></p>
-          <p class="hint-text">Watch Reels &bull; Direct MP4 Save &bull; Black &amp; White UI</p>
+          <p class="hint-text">Live RapidAPI Reels &bull; Direct MP4 Save &bull; Black &amp; White UI</p>
         </div>
       </div>
     </section>
@@ -185,6 +197,20 @@
         <span>Settings</span>
       </button>
     </nav>
+  </div>
+
+  <!-- Interactive Error / Guidance Pop-up Modal -->
+  <div id="guidance-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon">!</div>
+      <h3 id="modal-title">Notice</h3>
+      <p id="modal-message"></p>
+      <div id="modal-tip" class="modal-tip"></div>
+      <div class="modal-actions">
+        <button id="modal-action-btn" class="btn-primary-sm hidden">Open Settings</button>
+        <button id="modal-close-btn" class="btn-outline-sm">Close</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>

@@ -1,5 +1,3 @@
-import os
-
 manifest_path = "android/app/src/main/AndroidManifest.xml"
 with open(manifest_path, "r", encoding="utf-8") as f:
     s = f.read()
@@ -40,4 +38,4 @@ if "abi {" not in gs:
 with open(gradle_path, "w", encoding="utf-8") as f:
     f.write(gs)
 
-print("Android configuration updated successfully.")
+print("Android configuration updated.")

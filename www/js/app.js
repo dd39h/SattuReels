@@ -1,57 +1,20 @@
-// SattuReels v2.2 - Developed by Deep Das
-// Clean Reels Viewer & Direct MP4 Downloader
+// SattuReels v3.0 - Developed by Deep Das
+// 100% Live RapidAPI Instagram Scraper Integration (No Demo Videos)
 
 const DEFAULT_CONFIG = {
-  baseUrl: "https://api.postproxy.dev/api/posts",
-  apiKey: "fc38e1cf5d4c1b6619cb7d0728697107a59a08767544cc8b",
+  host: "instagram-scraper-api14.p.rapidapi.com",
+  apiKey: "366d992daamshdc0d7907fb508bap14c6dbjsnca96952cce55",
+  endpoint: "",
   mode: "dark"
 };
 
-const DEMO_REELS = [
-  {
-    id: "postproxy-sample",
-    creator: "postproxy_official",
-    caption: "Published with PostProxy API! #postproxy #reels #trending",
-    audio: "Original Audio - PostProxy",
-    likes: 12500,
-    tag: "trending",
-    videoUrl: "https://postproxy.dev/published-with-postproxy.mp4"
-  },
-  {
-    id: "demo-1",
-    creator: "nature_vibes_in",
-    caption: "Morning mist rolling over the mountain valley. #nature #travel #trending",
-    audio: "Original Audio - nature_vibes_in",
-    likes: 14200,
-    tag: "nature",
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
-  },
-  {
-    id: "demo-2",
-    creator: "speed_garage",
-    caption: "Night drive energy with clean cinematics. #cars #trending",
-    audio: "Synthwave Drift - DJ Pulse",
-    likes: 28900,
-    tag: "cars",
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4"
-  },
-  {
-    id: "demo-3",
-    creator: "wander_deep",
-    caption: "Escape the routine and explore somewhere new. #travel #trending",
-    audio: "Acoustic Breeze - Indie Beats",
-    likes: 9450,
-    tag: "travel",
-    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"
-  }
-];
-
 const STATE = {
   reels: [],
+  currentQuery: "instagram",
   muted: true,
   likedIds: new Set(JSON.parse(localStorage.getItem("sattureels_likes") || "[]")),
   downloads: JSON.parse(localStorage.getItem("sattureels_downloads") || "[]"),
-  config: JSON.parse(localStorage.getItem("sattureels_config_v22") || JSON.stringify(DEFAULT_CONFIG))
+  config: JSON.parse(localStorage.getItem("sattureels_config_v30") || JSON.stringify(DEFAULT_CONFIG))
 };
 
 let observer = null;
@@ -64,8 +27,9 @@ document.addEventListener("DOMContentLoaded", () => {
   bindSearch();
   bindDownloads();
   bindSettings();
+  bindModal();
 
-  loadReelsFeed();
+  loadLiveReels(STATE.currentQuery);
   renderDownloads();
 
   setTimeout(() => {
@@ -87,7 +51,7 @@ function applyMode(mode) {
 
 function toggleMode() {
   STATE.config.mode = STATE.config.mode === "light" ? "dark" : "light";
-  localStorage.setItem("sattureels_config_v22", JSON.stringify(STATE.config));
+  localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config));
   applyMode(STATE.config.mode);
   showToast(STATE.config.mode === "light" ? "White Mode" : "Dark Mode");
 }
@@ -111,6 +75,7 @@ function switchView(viewId) {
 function bindTopBar() {
   document.getElementById("btn-theme-toggle").addEventListener("click", toggleMode);
   document.getElementById("btn-theme-toggle-2").addEventListener("click", toggleMode);
+  document.getElementById("btn-refresh-feed").addEventListener("click", () => loadLiveReels(STATE.currentQuery));
   document.getElementById("btn-mute-global").addEventListener("click", () => {
     STATE.muted = !STATE.muted;
     document.getElementById("icon-sound-on").style.display = STATE.muted ? "none" : "block";
@@ -120,58 +85,142 @@ function bindTopBar() {
   });
 }
 
-// --- Load Reels from API (with fallback) ---
-async function loadReelsFeed(searchQuery = "") {
-  const badge = document.getElementById("mode-badge");
-  const cfg = STATE.config;
-  let liveReels = [];
+// --- Smart RapidAPI Fetcher (Auto-detects common Instagram Scraper endpoints) ---
+async function loadLiveReels(query = "instagram", isTest = false) {
+  const cleanQ = (query || "instagram").replace(/^[@#]/, "").trim();
+  STATE.currentQuery = cleanQ;
 
-  if (cfg.baseUrl && cfg.apiKey) {
+  const container = document.getElementById("reels-container");
+  const badge = document.getElementById("mode-badge");
+  const logBox = document.getElementById("api-status-log");
+
+  container.innerHTML = `<div class="loading-screen"><div class="spinner"></div><p>Loading live Reels for <strong>@${escapeHtml(cleanQ)}</strong>...</p></div>`;
+  badge.textContent = "Loading...";
+
+  const host = (STATE.config.host || DEFAULT_CONFIG.host).trim();
+  const key = (STATE.config.apiKey || DEFAULT_CONFIG.apiKey).trim();
+  const customPath = (STATE.config.endpoint || "").trim();
+
+  const candidatePaths = customPath
+    ? [customPath.replace("{q}", encodeURIComponent(cleanQ))]
+    : [
+        `/v1/reels?username_or_id_or_url=${encodeURIComponent(cleanQ)}`,
+        `/reels?username=${encodeURIComponent(cleanQ)}`,
+        `/user/reels?username=${encodeURIComponent(cleanQ)}`,
+        `/v1/posts?username_or_id_or_url=${encodeURIComponent(cleanQ)}`,
+        `/hashtag/reels?hashtag=${encodeURIComponent(cleanQ)}`
+      ];
+
+  let lastError = "No response";
+  let parsedReels = [];
+  let workingEndpoint = "";
+
+  for (const path of candidatePaths) {
+    const url = path.startsWith("http") ? path : `https://${host}${path}`;
     try {
-      const res = await fetch(cfg.baseUrl, {
+      const res = await fetch(url, {
         method: "GET",
         headers: {
-          "Authorization": `Bearer ${cfg.apiKey}`,
+          "x-rapidapi-host": host,
+          "x-rapidapi-key": key,
           "Accept": "application/json"
         }
       });
-      if (res.ok) {
-        const data = await res.json();
-        const items = data?.data || data?.posts || (Array.isArray(data) ? data : []);
-        liveReels = items.map((item, idx) => {
-          const mediaArr = item.media || item.post?.media || [];
-          const videoUrl = (Array.isArray(mediaArr) ? mediaArr[0] : mediaArr) || item.video_url || item.url;
-          if (!videoUrl || typeof videoUrl !== "string") return null;
-          return {
-            id: String(item.id || `pp-${idx}`),
-            creator: "postproxy_reel",
-            caption: item.body || item.post?.body || "Instagram Reel",
-            audio: "Original Audio",
-            likes: 100 + idx,
-            tag: "postproxy",
-            videoUrl
-          };
-        }).filter(Boolean);
+
+      const rawText = await res.text();
+      if (isTest && logBox) {
+        logBox.classList.remove("hidden");
+        logBox.textContent = `GET ${path}
+HTTP ${res.status}
+${rawText.slice(0, 300)}`;
       }
-    } catch (_) {}
+
+      if (!res.ok) {
+        lastError = `HTTP ${res.status} on ${path}: ${rawText.slice(0, 120)}`;
+        continue;
+      }
+
+      const json = JSON.parse(rawText);
+      const extracted = extractReelsFromAnyJson(json, cleanQ);
+      if (extracted.length > 0) {
+        parsedReels = extracted;
+        workingEndpoint = path;
+        break;
+      } else {
+        lastError = `HTTP 200 on ${path}, but 0 MP4 videos found.`;
+      }
+    } catch (err) {
+      lastError = `${path}: ${err.message}`;
+    }
   }
 
-  let list = liveReels.length ? [...liveReels, ...DEMO_REELS] : [...DEMO_REELS];
-  badge.textContent = liveReels.length ? "PostProxy Live" : "PostProxy Ready";
-
-  if (searchQuery) {
-    const q = searchQuery.toLowerCase().replace(/^[@#]/, "");
-    const filtered = list.filter(r =>
-      r.caption.toLowerCase().includes(q) ||
-      r.creator.toLowerCase().includes(q) ||
-      r.tag.toLowerCase().includes(q)
+  if (parsedReels.length > 0) {
+    STATE.reels = parsedReels;
+    badge.textContent = "Live Reels";
+    renderReels(STATE.reels);
+    renderExploreGrid(STATE.reels);
+    showToast(`Loaded ${parsedReels.length} Live Reels!`);
+    if (isTest && logBox) {
+      logBox.classList.remove("hidden");
+      logBox.textContent = `SUCCESS! Endpoint: ${workingEndpoint}
+Loaded ${parsedReels.length} live Reels.`;
+    }
+  } else {
+    badge.textContent = "API Error";
+    container.innerHTML = `
+      <div class="loading-screen">
+        <p style="font-weight:700; color:#fff;">Could not load live Reels</p>
+        <p style="font-size:12.5px; color:#aaa;">${escapeHtml(lastError)}</p>
+        <button class="btn-primary-sm" onclick="switchView('view-settings')">Check RapidAPI Settings</button>
+      </div>`;
+    showGuidanceModal(
+      "RapidAPI Endpoint Check",
+      lastError,
+      "Agar aapka RapidAPI key subscribe hai, toh RapidAPI dashboard se exact Reels endpoint path copy karke Settings -> Reels Endpoint Path mein paste kar dein.",
+      true
     );
-    if (filtered.length) list = filtered;
+  }
+}
+
+// Recursively extracts playable Instagram Reel video objects from any RapidAPI JSON shape
+function extractReelsFromAnyJson(data, fallbackCreator) {
+  const results = [];
+  const seenUrls = new Set();
+
+  function walk(node) {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+
+    const videoUrl =
+      node.video_url ||
+      node.videoUrl ||
+      node.video_versions?.[0]?.url ||
+      node.media?.video_url ||
+      node.media?.video_versions?.[0]?.url;
+
+    if (typeof videoUrl === "string" && videoUrl.startsWith("http") && !seenUrls.has(videoUrl)) {
+      seenUrls.add(videoUrl);
+      results.push({
+        id: String(node.id || node.pk || node.code || `ig-${results.length}`),
+        creator: node.user?.username || node.owner?.username || node.media?.user?.username || fallbackCreator,
+        caption: node.caption?.text || (typeof node.caption === "string" ? node.caption : "") || node.media?.caption?.text || "Instagram Reel",
+        audio: node.clips_metadata?.music_info?.music_asset_info?.title || node.music?.title || "Original Audio",
+        likes: Number(node.like_count || node.media?.like_count || node.likes || 0),
+        videoUrl
+      });
+      return;
+    }
+
+    Object.values(node).forEach(val => {
+      if (val && typeof val === "object") walk(val);
+    });
   }
 
-  STATE.reels = list;
-  renderReels(STATE.reels);
-  renderExploreGrid(STATE.reels);
+  walk(data);
+  return results;
 }
 
 // --- Render Reels ---
@@ -339,14 +388,23 @@ async function shareReel(reel) {
 
 function bindSearch() {
   const input = document.getElementById("search-input");
-  document.getElementById("btn-search-go").addEventListener("click", () => loadReelsFeed(input.value.trim()));
-  input.addEventListener("keydown", e => { if (e.key === "Enter") loadReelsFeed(input.value.trim()); });
+  document.getElementById("btn-search-go").addEventListener("click", () => {
+    const q = input.value.trim();
+    if (q) { switchView("view-reels"); loadLiveReels(q); }
+  });
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" && input.value.trim()) {
+      switchView("view-reels");
+      loadLiveReels(input.value.trim());
+    }
+  });
   document.querySelectorAll("#trending-chips .chip").forEach(chip => {
     chip.addEventListener("click", () => {
       document.querySelectorAll("#trending-chips .chip").forEach(c => c.classList.remove("active"));
       chip.classList.add("active");
       input.value = chip.dataset.q;
-      loadReelsFeed(chip.dataset.q);
+      switchView("view-reels");
+      loadLiveReels(chip.dataset.q);
     });
   });
 }
@@ -392,24 +450,48 @@ function renderDownloads() {
 }
 
 function hydrateSettingsForm() {
-  document.getElementById("api-base-url").value = STATE.config.baseUrl || DEFAULT_CONFIG.baseUrl;
+  document.getElementById("api-host").value = STATE.config.host || DEFAULT_CONFIG.host;
   document.getElementById("api-key").value = STATE.config.apiKey || DEFAULT_CONFIG.apiKey;
+  document.getElementById("api-endpoint").value = STATE.config.endpoint || "";
 }
 
 function bindSettings() {
-  document.getElementById("btn-set-dark").addEventListener("click", () => { STATE.config.mode = "dark"; localStorage.setItem("sattureels_config_v22", JSON.stringify(STATE.config)); applyMode("dark"); });
-  document.getElementById("btn-set-light").addEventListener("click", () => { STATE.config.mode = "light"; localStorage.setItem("sattureels_config_v22", JSON.stringify(STATE.config)); applyMode("light"); });
+  document.getElementById("btn-set-dark").addEventListener("click", () => { STATE.config.mode = "dark"; localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config)); applyMode("dark"); });
+  document.getElementById("btn-set-light").addEventListener("click", () => { STATE.config.mode = "light"; localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config)); applyMode("light"); });
   document.getElementById("btn-save-api").addEventListener("click", () => {
-    STATE.config.baseUrl = document.getElementById("api-base-url").value.trim();
+    STATE.config.host = document.getElementById("api-host").value.trim();
     STATE.config.apiKey = document.getElementById("api-key").value.trim();
-    localStorage.setItem("sattureels_config_v22", JSON.stringify(STATE.config));
-    showToast("Settings Saved!");
-    loadReelsFeed();
+    STATE.config.endpoint = document.getElementById("api-endpoint").value.trim();
+    localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config));
+    showToast("Saved! Fetching live Reels...");
+    switchView("view-reels");
+    loadLiveReels(STATE.currentQuery);
   });
-  document.getElementById("btn-fetch-posts").addEventListener("click", () => {
-    showToast("Syncing Feed...");
-    loadReelsFeed();
+  document.getElementById("btn-test-api").addEventListener("click", () => {
+    STATE.config.host = document.getElementById("api-host").value.trim();
+    STATE.config.apiKey = document.getElementById("api-key").value.trim();
+    STATE.config.endpoint = document.getElementById("api-endpoint").value.trim();
+    localStorage.setItem("sattureels_config_v30", JSON.stringify(STATE.config));
+    loadLiveReels(STATE.currentQuery, true);
   });
+}
+
+function bindModal() {
+  document.getElementById("modal-close-btn").addEventListener("click", () => document.getElementById("guidance-modal").classList.add("hidden"));
+  document.getElementById("modal-action-btn").addEventListener("click", () => {
+    document.getElementById("guidance-modal").classList.add("hidden");
+    switchView("view-settings");
+  });
+}
+
+function showGuidanceModal(title, message, tip = "", showSettingsBtn = false) {
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("modal-message").textContent = message;
+  const tipEl = document.getElementById("modal-tip");
+  tipEl.textContent = tip;
+  tipEl.classList.toggle("hidden", !tip);
+  document.getElementById("modal-action-btn").classList.toggle("hidden", !showSettingsBtn);
+  document.getElementById("guidance-modal").classList.remove("hidden");
 }
 
 let toastTimer;
